@@ -15,7 +15,11 @@ Run `make bench` on 2026-12-04 in WSL Ubuntu-22.04 on an x86-64 host. The benchm
 | Executable size | 191 bytes |
 | Register pinning | Disabled; not measured |
 
+The 191-byte executable contains 120 bytes of ELF header and program-header data, a 14-byte x86-64 startup stub, and a 57-byte generated body. The remaining 71 bytes after the 120-byte ELF metadata are the stub and body together.
+
 Compile time includes launching the compiler once per invocation and reading/writing files from the WSL workspace. Runtime time includes 100 separate process launches and ELF executions; it is not an isolated function-call time. The values are one-run observations and are not performance thresholds or guarantees.
+
+These process-level measurements do not establish per-operation runtime or compile-time costs. No operation-count break-even estimate is derived from them.
 
 ## Reproduce
 

@@ -1,4 +1,4 @@
-; Linear scan for one block, four caller-clobbered integer registers, no spills.
+; Linear scan for one block and four registers, with no spills or generated calls.
 scan:
     mov rbx, [tape]
     mov r12d, [rbx + 8]

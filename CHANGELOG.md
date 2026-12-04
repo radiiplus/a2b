@@ -19,3 +19,7 @@
 - Made x86-64 and AArch64 immediate selection use lowered normalized values.
 - Restricted native arithmetic sources to allocated values and reject direct constant operands consistently.
 - Added width-four folded-offset, signed narrow offset, and direct arithmetic-constant regressions.
+- Added an authoritative `.fbin` version 1 specification, including its single-block, proof, transfer, target-selection, and private-entry-convention limits.
+- Classified invalid program semantics separately from malformed input and unsupported programs.
+- Retry interrupted input reads and output writes; remove incomplete output after a write failure.
+- Added allocator four-register/fifth-value pressure cases, narrow signed-load behavior checks, and independent `readelf` checks when available.

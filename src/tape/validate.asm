@@ -473,6 +473,15 @@ transfers:
     inc r10d
     jmp .source
 .edge:
+    ; Each transfer record must fall inside its source block's declared range.
+    mov ecx, [rbx + rax + 20]
+    cmp r12d, ecx
+    jb .bad
+    mov edx, [rbx + rax + 24]
+    add ecx, edx
+    jc .bad
+    cmp r12d, ecx
+    jae .bad
     mov edx, [dst]
     cmp [rbx + rax + 12], edx
     je .dupstart

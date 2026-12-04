@@ -28,6 +28,8 @@ nasm -Dtransfer -f bin test/main.asm -o .artifacts/transfer.fbin
 nasm -Dunsupported -f bin test/main.asm -o .artifacts/unsupported.fbin
 nasm -Dlower -f bin test/main.asm -o .artifacts/lower.fbin
 nasm -Ddirect -f bin test/main.asm -o .artifacts/direct.fbin
+nasm -Dundef -f bin test/main.asm -o .artifacts/undef.fbin
+nasm -Dduplicate -f bin test/main.asm -o .artifacts/duplicate.fbin
 nasm -Dmemory -f bin test/main.asm -o .artifacts/memory.fbin
 nasm -Dnarrow -f bin test/main.asm -o .artifacts/narrow.fbin
 nasm -Dnegative -f bin test/main.asm -o .artifacts/negative.fbin
@@ -55,6 +57,12 @@ rm -f .artifacts/program.elf
 [ "$(od -An -tu8 -j80 -N8 .artifacts/program.elf | tr -d ' \n')" -eq 4194304 ]
 [ "$(od -An -tu8 -j96 -N8 .artifacts/program.elf | tr -d ' \n')" -eq 145 ]
 [ "$(od -An -tu8 -j112 -N8 .artifacts/program.elf | tr -d ' \n')" -eq 4096 ]
+if command -v readelf >/dev/null 2>&1; then
+    readelf -h .artifacts/program.elf | grep -q 'Type:.*EXEC'
+    readelf -l .artifacts/program.elf | grep -q 'LOAD'
+else
+    echo "SKIP independent ELF inspection: readelf unavailable"
+fi
 set +e
 .artifacts/program.elf
 status=$?
@@ -101,6 +109,8 @@ check() {
     [ ! -e ".artifacts/$item.out" ] || { echo "$item: rejected tape created output" >&2; exit 1; }
     if [ "$expect" -eq 6 ]; then
         [ "$(cat ".artifacts/$item.err")" = "unsupported tape" ] || { echo "$item: diagnostic mismatch" >&2; exit 1; }
+    elif [ "$expect" -eq 7 ]; then
+        [ "$(cat ".artifacts/$item.err")" = "invalid program" ] || { echo "$item: diagnostic mismatch" >&2; exit 1; }
     else
         [ "$(cat ".artifacts/$item.err")" = "invalid tape" ] || { echo "$item: diagnostic mismatch" >&2; exit 1; }
     fi
@@ -108,19 +118,24 @@ check() {
 }
 
 check direct 6
-check negative 4
+check undef 7
+check duplicate 7
+check negative 7
 
 for item in magic version endian short trailing overlap offset dangling width owner region lifetime unsafe transfer; do
     check "$item" 4
 done
 check unsupported 6
-check under 4
-check wide 4
-check zero 4
+check under 7
+check wide 7
+check zero 7
 
 .artifacts/compiler .artifacts/arm.fbin .artifacts/arm.elf
 [ "$(od -An -tu2 -j18 -N2 .artifacts/arm.elf | tr -d ' \n')" -eq 183 ]
 [ "$(wc -c < .artifacts/arm.elf)" -eq 144 ]
+if command -v readelf >/dev/null 2>&1; then
+    readelf -h .artifacts/arm.elf | grep -q 'Machine:.*AArch64'
+fi
 .artifacts/compiler .artifacts/high.fbin .artifacts/high.elf
 [ "$(wc -c < .artifacts/high.elf)" -eq 148 ]
 .artifacts/compiler .artifacts/arm.lower.fbin .artifacts/arm.lower.elf

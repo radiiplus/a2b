@@ -50,11 +50,11 @@ qemu-aarch64 .artifacts/arm.elf
 
 ### Current program behavior
 
-The current compiler accepts one straight-line entry block with integer `const`, `mov`, `add`, `sub`, `and`, `or`, `xor`, unsigned constant-folded `urem`, `load`, `store`, and `ret` operations. Integer values are normalized to their declared width: unsigned values are zero-extended and signed values are sign-extended. Stores write the low bytes selected by their width. Arithmetic uses 64-bit values and wraps modulo 2^64; native `add`, `sub`, and bitwise operations take value operands, while constants can be supplied through `const` or `mov`. The allocator has four registers and rejects programs that exceed its current allocation domain.
+The current compiler accepts one straight-line entry block with integer `const`, `mov`, `add`, `sub`, `and`, `or`, `xor`, unsigned constant-folded `urem`, `load`, `store`, and `ret` operations. `add`, `sub`, and bitwise operations execute in the generated program; lowering also evaluates shadow values to validate the program and fold the restricted memory and remainder operations. Integer values are normalized to their declared width: unsigned values are zero-extended and signed values are sign-extended. Stores write the low bytes selected by their width. Arithmetic uses 64-bit values and wraps modulo 2^64; native `add`, `sub`, and bitwise operations take value operands, while constants can be supplied through `const` or `mov`. The allocator has four registers and rejects programs that exceed its current allocation domain.
 
 Memory operations are folded during compilation for constant offsets into a zero-initialized region of up to 256 bytes. The compiler checks the complete access interval before reading or writing its internal region. The generated program returns the tape entry’s result through the Linux process exit status.
 
-The `.fbin` input is binary, little-endian, version 1, with a 64-byte header. It contains counts and offsets for dense tables of operation records, blocks, regions, constants, proofs, and transfers. The sample NASM fixtures in `test/` show how to construct `.fbin` programs accepted by the current compiler.
+The `.fbin` input is binary, little-endian, version 1, with a 64-byte header. It contains counts and offsets for dense tables of operation records, blocks, regions, constants, proofs, and transfers. See [the fbin format](format.md) for the accepted subset, field layouts, numeric semantics, and failure classes. NASM fixtures in `test/` show how to construct accepted inputs.
 
 ## Verification and measurements
 
@@ -88,5 +88,6 @@ See [benchmark results](bench/result.md) for the recorded sample and its measure
 | 4 | tape is invalid |
 | 5 | internal contract check failed |
 | 6 | tape uses an operation or shape outside the compiler’s accepted domain |
+| 7 | structurally valid tape describes an invalid program |
 
-Invalid tapes print `invalid tape`; unsupported tapes print `unsupported tape` to standard error.
+Malformed tapes print `invalid tape`; unsupported programs print `unsupported tape`; semantic failures print `invalid program`, all to standard error.

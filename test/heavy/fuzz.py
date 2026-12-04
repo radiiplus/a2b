@@ -146,6 +146,69 @@ def memory(rng, arch, width, safe):
     return tape(records, consts, arch, size), stored & ((1 << (width * 8)) - 1)
 
 
+def pressure(arch, count):
+    consts = [0] + [0] * count
+    records = []
+    for ident in range(1, count + 1):
+        records.append(record(1, word(1, 2, 8, ident), word(2, 2, 8, ident)))
+    for left in range(1, count, 2):
+        loc = word(3, 2, 8, left, 2, 1)
+        val = word(1, 2, 8, left + 1)
+        records.append(record(14, left=loc, right=val))
+    records.append(record(18, left=word(1, 2, 8, count)))
+    return tape(records, consts, arch, 8)
+
+
+def signload(arch, signed):
+    typ = 1 if signed else 2
+    consts = [0, 0, 255]
+    loc = word(3, 2, 1, 1, 2, 1)
+    value = word(1, 2, 1, 2)
+    loaded = word(1, typ, 1, 3)
+    signloc = word(3, typ, 1, 3, 2, 1)
+    result = word(1, 2, 1, 4)
+    records = [
+        record(1, word(1, 2, 8, 1), word(2, 2, 8, 1)),
+        record(1, word(1, 2, 1, 2), word(2, 2, 1, 2)),
+        record(14, left=loc, right=value),
+        record(13, loaded, loc),
+        record(13, result, signloc),
+        record(18, left=result),
+    ]
+    return tape(records, consts, arch, 256)
+
+
+def normalize(arch, width, signed):
+    bits = width * 8
+    mask = (1 << bits) - 1
+    raw = mask
+    typ = 1 if signed else 2
+    value = raw | (limit ^ mask) if signed else raw
+    records = [
+        record(1, word(1, typ, width, 1), word(2, typ, width, 1)),
+        record(2, word(1, typ, width, 2), word(1, typ, width, 1)),
+        record(18, left=word(1, typ, width, 2)),
+    ]
+    return tape(records, [0, raw], arch), value
+
+
+def armseq(value, reg):
+    chunks = [(value >> shift) & 0xFFFF for shift in (0, 16, 32, 48)]
+    result = []
+    started = False
+    for half, chunk in enumerate(chunks):
+        if not chunk and started:
+            continue
+        if not chunk:
+            continue
+        base = 0xF2800000 if started else 0xD2800000
+        result.append(struct.pack("<I", base | (half << 21) | (chunk << 5) | reg))
+        started = True
+    if not started:
+        result.append(struct.pack("<I", 0xD2800000 | reg))
+    return b"".join(result)
+
+
 def twin(data):
     other = bytearray(data)
     struct.pack_into("<I", other, 56, 1)
@@ -224,6 +287,63 @@ def main():
             done += 1
     print("PASS math.oracle cases=" + str(total) + " targets=2 executions=" + str(done))
 
+    for arch in targets:
+        data = pressure(arch, 4)
+        path = dest / ("pressure.four." + arch + ".fbin")
+        out = path.with_suffix(".elf")
+        compile(root, comp, path, out, data, arch)
+        execute(root, out, arch, 0, qemu)
+
+        data = pressure(arch, 5)
+        path = dest / ("pressure.five." + arch + ".fbin")
+        out = path.with_suffix(".elf")
+        path.write_bytes(data)
+        out.unlink(missing_ok=True)
+        run = subprocess.run([str(comp), str(path), str(out)], cwd=root, capture_output=True)
+        if run.returncode != 6 or out.exists() or run.stderr != b"unsupported tape\n":
+            reject("register pressure boundary " + path.name)
+    print("PASS alloc.pressure four=accepted five=rejected targets=2")
+
+    for arch in targets:
+        data = signload(arch, False)
+        path = dest / ("load.unsigned." + arch + ".fbin")
+        out = path.with_suffix(".elf")
+        compile(root, comp, path, out, data, arch)
+        execute(root, out, arch, 0, qemu)
+
+        data = signload(arch, True)
+        path = dest / ("load.signed." + arch + ".fbin")
+        out = path.with_suffix(".elf")
+        path.write_bytes(data)
+        out.unlink(missing_ok=True)
+        run = subprocess.run([str(comp), str(path), str(out)], cwd=root, capture_output=True)
+        if run.returncode != 7 or out.exists() or run.stderr != b"invalid program\n":
+            reject("signed load extension " + path.name)
+    print("PASS load.signedness narrow-byte targets=2")
+
+    for width in (1, 2, 4, 8):
+        for signed in (False, True):
+            for arch in targets:
+                data, normalized = normalize(arch, width, signed)
+                sign = "signed" if signed else "unsigned"
+                path = dest / ("normalize." + str(width) + "." + sign + "." + arch + ".fbin")
+                out = path.with_suffix(".elf")
+                compile(root, comp, path, out, data, arch)
+                execute(root, out, arch, normalized & 0xFF, qemu)
+                if arch == "x86":
+                    image = out.read_bytes()
+                    encoded = struct.pack("<Q", normalized)
+                    expectedcount = 1 if width == 8 else 2
+                    if image.count(encoded) < expectedcount:
+                        reject("x86 normalized const/mov materialization " + path.name)
+                else:
+                    image = out.read_bytes()
+                    if armseq(normalized, 9) not in image:
+                        reject("AArch64 normalized const/mov materialization " + path.name)
+                    if width != 8 and armseq(normalized, 10) not in image:
+                        reject("AArch64 normalized narrow move " + path.name)
+    print("PASS normalize const/mov widths=1,2,4,8 signedness=2 targets=2")
+
     good = 0
     bad = 0
     for width in (1, 2, 4, 8):
@@ -244,7 +364,7 @@ def main():
             path.write_bytes(tapeout)
             out.unlink(missing_ok=True)
             run = subprocess.run([str(comp), str(path), str(out)], cwd=root, capture_output=True)
-            if run.returncode != 4 or out.exists() or run.stderr != b"invalid tape\n":
+            if run.returncode != 7 or out.exists() or run.stderr != b"invalid program\n":
                 reject("bounds accepted " + path.name)
             bad += 1
     print("PASS memory.oracle valid=" + str(good) + " targets=2")

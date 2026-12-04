@@ -1,4 +1,4 @@
-; Batch 3 lowering domain: one block of constant-only integer operations.
+; Lower one straight-line block and evaluate its shadow values for validation.
 lower:
     lea rdi, [values]
     xor eax, eax
@@ -244,7 +244,7 @@ lower:
     mov eax, 6
     ret
 .bad:
-    mov eax, 4
+    mov eax, 7
     ret
 
 ; Read one value or constant operand. Return value in RAX and error in EDX.

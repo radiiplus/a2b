@@ -94,6 +94,8 @@ main:
     mov rdx, [len]
     sub rdx, r15
     syscall
+    cmp rax, -4
+    je .read
     test rax, rax
     js .close
     jz .done
@@ -119,8 +121,10 @@ main:
     je .invalid
     cmp eax, 6
     je .unsupported
+    cmp eax, 7
+    je .semantic
     test eax, eax
-    jnz .unsupported
+    jnz .semantic
     call scan
     test eax, eax
     jnz .unsupported
@@ -172,6 +176,8 @@ main:
     mov rsi, r13
     mov rdx, r14
     syscall
+    cmp rax, -4
+    je .write
     test rax, rax
     jle .failed
     add r13, rax
@@ -205,9 +211,22 @@ main:
     syscall
     mov edi, 4
     jmp quit
+.semantic:
+    mov eax, 1
+    mov edi, 2
+    lea rsi, [semantic]
+    mov edx, 16
+    syscall
+    mov edi, 7
+    jmp quit
 .failed:
     mov eax, 3
     mov rdi, r12
+    syscall
+    mov eax, 263
+    mov rdi, -100
+    mov rsi, [output]
+    xor edx, edx
     syscall
     mov edi, 3
     jmp quit
@@ -307,4 +326,5 @@ stored:    dq 0
 memory:    times 256 db 0
 bad:       db "invalid tape", 10
 no:        db "unsupported tape", 10
+semantic: db "invalid program", 10
 end:
