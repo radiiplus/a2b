@@ -1,0 +1,58 @@
+#!/bin/sh
+set -eu
+
+root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+cd "$root"
+mkdir -p .artifacts
+
+make -f makefile all
+nasm -Dlower -f bin test/main.asm -o .artifacts/bench.fbin
+
+loops=30
+runs=100
+start=$(date +%s%N)
+count=0
+while [ "$count" -lt "$loops" ]; do
+    .artifacts/compiler .artifacts/bench.fbin .artifacts/bench.elf
+    count=$((count + 1))
+done
+end=$(date +%s%N)
+compile=$((end - start))
+
+bytes=$(wc -c < .artifacts/bench.elf | tr -d ' ')
+
+if .artifacts/bench.elf >/dev/null 2>&1; then
+    status=0
+else
+    status=$?
+fi
+if [ "$status" -ne 40 ]; then
+    printf 'runtime sample exited with %s; expected 40\n' "$status" >&2
+    exit 1
+fi
+
+start=$(date +%s%N)
+count=0
+while [ "$count" -lt "$runs" ]; do
+    if .artifacts/bench.elf >/dev/null 2>&1; then
+        status=0
+    else
+        status=$?
+    fi
+    if [ "$status" -ne 40 ]; then
+        printf 'runtime sample %s exited with %s; expected 40\n' "$count" "$status" >&2
+        exit 1
+    fi
+    count=$((count + 1))
+done
+end=$(date +%s%N)
+runtime=$((end - start))
+
+printf 'compile runs: %s\n' "$loops"
+printf 'compile total ns: %s\n' "$compile"
+printf 'compile average ns: %s\n' "$((compile / loops))"
+printf 'runtime runs: %s\n' "$runs"
+printf 'runtime total ns: %s\n' "$runtime"
+printf 'runtime average ns: %s\n' "$((runtime / runs))"
+printf 'executable bytes: %s\n' "$bytes"
+printf 'pinning: disabled; unmeasured\n'
