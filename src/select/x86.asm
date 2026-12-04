@@ -41,18 +41,12 @@ select:
     imul eax, 64
     add eax, r14d
     lea rsi, [rbx + rax]
-    mov edi, [rsi + 28]
-    mov edx, [rbx + 44]
-    lea rdx, [rbx + rdx]
-    mov rax, [rdx + rdi * 8]
     mov byte [r13], 0x48
     mov eax, [one]
     add al, 0xb8
     mov [r13 + 1], al
-    mov edi, [rsi + 28]
-    mov edx, [rbx + 44]
-    lea rdx, [rbx + rdx]
-    mov rax, [rdx + rdi * 8]
+    mov edi, [rsi + 12]
+    mov rax, [values + rdi * 8]
     mov [r13 + 2], rax
     add r13, 10
     jmp .next
@@ -80,6 +74,8 @@ select:
 .move:
     cmp byte [rsi + 24], 2
     je .immediate
+    cmp byte [rsi + 10], 8
+    jne .immediate
     mov edi, [rsi + 12]
     call regid
     cmp eax, 4
@@ -113,18 +109,12 @@ select:
     imul eax, 64
     add eax, r14d
     lea rsi, [rbx + rax]
-    mov edi, [rsi + 28]
-    mov edx, [rbx + 44]
-    lea rdx, [rbx + rdx]
-    mov rax, [rdx + rdi * 8]
     mov byte [r13], 0x48
     mov eax, [one]
     add al, 0xb8
     mov [r13 + 1], al
-    mov edi, [rsi + 28]
-    mov edx, [rbx + 44]
-    lea rdx, [rbx + rdx]
-    mov rax, [rdx + rdi * 8]
+    mov edi, [rsi + 12]
+    mov rax, [values + rdi * 8]
     mov [r13 + 2], rax
     add r13, 10
     jmp .next

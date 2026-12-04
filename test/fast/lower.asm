@@ -64,10 +64,18 @@ rec 22, 1, 2, 8, 3, 1, 2, 8, 1, 1, 2, 8, 2
 rec 18, 0, 0, 0, 0, 1, 2, 8, 3, 0, 0, 0, 0
 %else
 ; Values 1 and 2 are constants; later records combine them deterministically.
+%ifdef direct
+rec 1, 1, 1, 8, 1, 2, 1, 8, 2, 0, 0, 0, 0
+%else
 rec 1, 1, 1, 8, 1, 2, 1, 8, 1, 0, 0, 0, 0
+%endif
 rec 1, 1, 1, 8, 2, 2, 1, 8, 2, 0, 0, 0, 0
 rec 2, 1, 1, 8, 3, 1, 1, 8, 1, 0, 0, 0, 0
+%ifdef direct
+rec 3, 1, 1, 8, 4, 2, 1, 8, 1, 1, 1, 8, 2
+%else
 rec 3, 1, 1, 8, 4, 1, 1, 8, 3, 1, 1, 8, 2
+%endif
 rec 4, 1, 1, 8, 5, 1, 1, 8, 4, 1, 1, 8, 2
 rec 5, 1, 1, 8, 6, 1, 1, 8, 5, 1, 1, 8, 1
 rec 6, 1, 1, 8, 7, 1, 1, 8, 6, 1, 1, 8, 2

@@ -286,6 +286,16 @@ read:
 operands:
     cmp byte [r15 + 10], 8
     jne .unsupported
+    movzx eax, word [r15]
+    cmp eax, 3
+    jb .read
+    cmp eax, 7
+    ja .read
+    cmp byte [r15 + 24], 1
+    jne .unsupported
+    cmp byte [r15 + 40], 1
+    jne .unsupported
+.read:
     mov al, [r15 + 9]
     cmp al, [r15 + 25]
     jne .bad
@@ -338,9 +348,24 @@ mask:
     je .done
     shl ecx, 3
     mov edx, 1
-    shl edx, cl
-    dec edx
-    and eax, edx
+    shl rdx, cl
+    dec rdx
+    and rax, rdx
+    cmp byte [r15 + 9], 1
+    jne .done
+    cmp byte [r15 + 10], 1
+    je .signbyte
+    cmp byte [r15 + 10], 2
+    je .signword
+    cmp byte [r15 + 10], 4
+    jne .done
+    movsxd rax, eax
+    jmp .done
+.signbyte:
+    movsx rax, al
+    jmp .done
+.signword:
+    movsx rax, ax
 .done:
     ret
 

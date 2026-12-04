@@ -27,7 +27,10 @@ nasm -Dunsafe -f bin test/main.asm -o .artifacts/unsafe.fbin
 nasm -Dtransfer -f bin test/main.asm -o .artifacts/transfer.fbin
 nasm -Dunsupported -f bin test/main.asm -o .artifacts/unsupported.fbin
 nasm -Dlower -f bin test/main.asm -o .artifacts/lower.fbin
+nasm -Ddirect -f bin test/main.asm -o .artifacts/direct.fbin
 nasm -Dmemory -f bin test/main.asm -o .artifacts/memory.fbin
+nasm -Dnarrow -f bin test/main.asm -o .artifacts/narrow.fbin
+nasm -Dnegative -f bin test/main.asm -o .artifacts/negative.fbin
 nasm -Dunder -f bin test/main.asm -o .artifacts/under.fbin
 nasm -Dwide -f bin test/main.asm -o .artifacts/wide.fbin
 nasm -Dzero -f bin test/main.asm -o .artifacts/zero.fbin
@@ -35,6 +38,7 @@ nasm -Darm -f bin test/main.asm -o .artifacts/arm.fbin
 nasm -Darm -Dhigh -f bin test/main.asm -o .artifacts/high.fbin
 nasm -Darm -Dlower -f bin test/main.asm -o .artifacts/arm.lower.fbin
 nasm -Darm -Dmemory -f bin test/main.asm -o .artifacts/arm.memory.fbin
+nasm -Darm -Dnarrow -f bin test/main.asm -o .artifacts/arm.narrow.fbin
 
 rm -f .artifacts/program.elf
 .artifacts/compiler .artifacts/valid.fbin .artifacts/program.elf
@@ -77,6 +81,14 @@ set -e
 [ "$status" -eq 42 ] || { echo "memory: expected process status 42, got $status" >&2; exit 1; }
 echo "PASS memory"
 
+.artifacts/compiler .artifacts/narrow.fbin .artifacts/narrow.elf
+set +e
+.artifacts/narrow.elf
+status=$?
+set -e
+[ "$status" -eq 2 ] || { echo "narrow: expected process status 2, got $status" >&2; exit 1; }
+echo "PASS narrow"
+
 check() {
     item=$1
     expect=$2
@@ -94,6 +106,9 @@ check() {
     fi
     echo "PASS $item"
 }
+
+check direct 6
+check negative 4
 
 for item in magic version endian short trailing overlap offset dangling width owner region lifetime unsafe transfer; do
     check "$item" 4
@@ -134,6 +149,13 @@ if command -v qemu-aarch64 >/dev/null 2>&1; then
     set -e
     [ "$status" -eq 42 ] || { echo "arm memory: expected process status 42, got $status" >&2; exit 1; }
     grep -q 'exit(42)$' .artifacts/arm.memory.trace
+    .artifacts/compiler .artifacts/arm.narrow.fbin .artifacts/arm.narrow.elf
+    set +e
+    qemu-aarch64 -strace .artifacts/arm.narrow.elf 2> .artifacts/arm.narrow.trace
+    status=$?
+    set -e
+    [ "$status" -eq 2 ] || { echo "arm narrow: expected process status 2, got $status" >&2; exit 1; }
+    grep -q 'exit(2)$' .artifacts/arm.narrow.trace
     echo "PASS arm execution"
 else
     echo "SKIP arm execution: qemu-aarch64 unavailable"

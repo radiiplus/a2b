@@ -37,10 +37,8 @@ arm:
     cmp eax, 4
     jae .bad
     mov [one], eax
-    mov edi, [rsi + 28]
-    mov edx, [rbx + 44]
-    lea rdx, [rbx + rdx]
-    mov rax, [rdx + rdi * 8]
+    mov edi, [rsi + 12]
+    mov rax, [values + rdi * 8]
     mov edi, [one]
     call .imm
     jmp .next
@@ -52,6 +50,8 @@ arm:
     mov [one], eax
     cmp byte [rsi + 24], 2
     je .immediate
+    cmp byte [rsi + 10], 8
+    jne .immediate
     mov edi, [rsi + 28]
     call .reg
     cmp eax, 4
@@ -60,10 +60,8 @@ arm:
     mov [two], eax
     jmp .copy
 .immediate:
-    mov edi, [rsi + 28]
-    mov edx, [rbx + 44]
-    lea rdx, [rbx + rdx]
-    mov rax, [rdx + rdi * 8]
+    mov edi, [rsi + 12]
+    mov rax, [values + rdi * 8]
     mov edi, [one]
     call .imm
     jmp .next

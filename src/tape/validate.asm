@@ -562,6 +562,29 @@ records:
     je .loadshape
     cmp eax, 14
     je .storeshape
+    cmp eax, 3
+    jb .shapeok
+    cmp eax, 7
+    jbe .arithshape
+    jmp .shapeok
+.arithshape:
+    cmp byte [r13 + 8], 1
+    jne .bad
+    cmp byte [r13 + 24], 1
+    jne .unsupported
+    cmp byte [r13 + 40], 1
+    jne .unsupported
+    mov al, [r13 + 9]
+    cmp al, [r13 + 25]
+    jne .unsupported
+    cmp al, [r13 + 41]
+    jne .unsupported
+    cmp byte [r13 + 10], 8
+    jne .unsupported
+    cmp byte [r13 + 26], 8
+    jne .unsupported
+    cmp byte [r13 + 42], 8
+    jne .unsupported
     jmp .shapeok
 .constshape:
     cmp byte [r13 + 8], 1
@@ -622,6 +645,9 @@ records:
     ret
 .bad:
     mov eax, 4
+    ret
+.unsupported:
+    mov eax, 6
     ret
 
 ; Validate one inline operand. ESI addresses its first byte.

@@ -15,3 +15,7 @@
 - Added an experimental straight-line AArch64 selector, emitter, ELF machine id, Linux exit stub, and optional QEMU execution checks.
 - Added a tested parallel-copy resolver for swaps and cycles; tape transfer integration remains pending.
 - Added a separate benchmark runner and deterministic heavy property runner for the supported arithmetic and folded-memory domain.
+- Fixed narrow integer normalization, including the 32-bit mask shift and signed extension for constants and moves.
+- Made x86-64 and AArch64 immediate selection use lowered normalized values.
+- Restricted native arithmetic sources to allocated values and reject direct constant operands consistently.
+- Added width-four folded-offset, signed narrow offset, and direct arithmetic-constant regressions.

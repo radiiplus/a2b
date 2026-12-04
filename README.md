@@ -50,7 +50,7 @@ qemu-aarch64 .artifacts/arm.elf
 
 ### Current program behavior
 
-The current compiler accepts one straight-line entry block with integer `const`, `mov`, `add`, `sub`, `and`, `or`, `xor`, unsigned constant-folded `urem`, `load`, `store`, and `ret` operations. Arithmetic uses 64-bit values and wraps modulo 2^64. The allocator has four registers and rejects programs that exceed its current allocation domain.
+The current compiler accepts one straight-line entry block with integer `const`, `mov`, `add`, `sub`, `and`, `or`, `xor`, unsigned constant-folded `urem`, `load`, `store`, and `ret` operations. Integer values are normalized to their declared width: unsigned values are zero-extended and signed values are sign-extended. Stores write the low bytes selected by their width. Arithmetic uses 64-bit values and wraps modulo 2^64; native `add`, `sub`, and bitwise operations take value operands, while constants can be supplied through `const` or `mov`. The allocator has four registers and rejects programs that exceed its current allocation domain.
 
 Memory operations are folded during compilation for constant offsets into a zero-initialized region of up to 256 bytes. The compiler checks the complete access interval before reading or writing its internal region. The generated program returns the tape entry’s result through the Linux process exit status.
 
